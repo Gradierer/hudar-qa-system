@@ -1,0 +1,9 @@
+sqlalchemy
+psycopg2-binary
+pgvector
+python-dotenv
+cohere
+openai
+langchain
+langchain-text-splitters
+tiktoken

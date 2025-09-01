@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+env/
+.venv/
+venv/
+
+# Logs
+*.log
+llm_errors.txt
+
+# Secrets
+.env
+
+# Database data
+postgres_data/
+
+# Generated data
+data/*.jsonl
+data/*.parquet
+data/*.csv
+
+# Packaging
+*.egg-info/
+dist/
+build/
+
+# OS/Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

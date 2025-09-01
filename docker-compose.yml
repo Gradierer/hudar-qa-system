@@ -1,0 +1,132 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: hudar_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - '${DB_PORT}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB} -h localhost',
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  adminer:
+    image: adminer
+    container_name: hudar_adminer
+    ports:
+      - 8080:8080
+
+  init-db:
+    build:
+      context: .
+      dockerfile: db/Dockerfile
+    environment:
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASS: ${POSTGRES_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ['python', 'db/create_tables.py']
+    restart: 'no'
+
+  scraper:
+    build:
+      context: ./scraper
+      dockerfile: Dockerfile
+    environment:
+      PARTS_PATH: ${PARTS_PATH}
+      CLAUSES_PATH: ${CLAUSES_PATH}
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      - postgres
+    command: ['scrapy', 'crawl', 'hudar_scraper']
+    restart: 'no'
+
+  extract:
+    build:
+      context: .
+      dockerfile: extract/Dockerfile
+    environment:
+      CLAUSES_PATH: ${CLAUSES_PATH}
+      CLAUSES_STRUCT_PATH: ${CLAUSES_STRUCT_PATH}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      HSD_LLM_MODEL: ${HSD_LLM_MODEL}
+      HSD_LLM_DELAY: ${HSD_LLM_DELAY}
+    volumes:
+      - ./extract:/app/extract
+      - ./data:/app/data
+    command: ['python', 'extract/extraction.py']
+    restart: 'no'
+
+  upserter:
+    build:
+      context: .
+      dockerfile: db/Dockerfile
+    environment:
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASS: ${POSTGRES_PASSWORD}
+      COHERE_API_KEY: ${COHERE_API_KEY}
+      COHERE_MODEL: ${COHERE_MODEL}
+      COHERE_INPUT_TYPE: ${COHERE_INPUT_TYPE}
+      COHERE_SLEEP_SEC: ${COHERE_SLEEP_SEC}
+      PARTS_PATH: ${PARTS_PATH}
+      CLAUSES_STRUCT_PATH: ${CLAUSES_STRUCT_PATH}
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ['python', '-m', 'db.upsert_db']
+    restart: 'no'
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: hudar_backend
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      HSD_LLM_MODEL: ${HSD_LLM_MODEL}
+      COHERE_API_KEY: ${COHERE_API_KEY}
+      COHERE_MODEL: ${COHERE_MODEL}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASS: ${POSTGRES_PASSWORD}
+    depends_on:
+      - postgres
+    ports:
+      - '8000:8000'
+
+  frontend:
+    build: ./frontend
+    container_name: hudar_frontend
+    depends_on:
+      - backend
+    ports:
+      - '8501:8501'
+
+volumes:
+  postgres_data:

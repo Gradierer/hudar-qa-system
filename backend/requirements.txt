@@ -1,0 +1,11 @@
+cohere
+sqlalchemy
+psycopg2-binary
+pgvector
+python-dotenv
+langchain
+langchain-community
+langchain-openai
+fastapi
+uvicorn[standard]
+pydantic
