@@ -1,6 +1,10 @@
 # HUDAR QA System
 
-This project is a **document pipeline + QA system** for HUDAR Part 2452 clauses.  
+This project is a **document pipeline + QA system** for HUDAR Part 2452 clauses.
+
+## 🎥 Demo Video
+
+[![Watch the demo](https://img.icons8.com/color/96/video.png)](https://drive.google.com/file/d/1GGurRWR3YREukiDvT3X2GgBEJMNm-tuG/view?usp=sharing)
 
 ---
 
